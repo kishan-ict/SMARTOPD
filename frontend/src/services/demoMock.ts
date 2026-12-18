@@ -92,19 +92,19 @@ export function handleDemoFallback(config: any): any | null {
   }
 
   // Patient QR issue / revoke
-  const qrIssueMatch = url.match(/\/api\/patients\/([^/]+)\/qr\/issue/)
+  const qrRevokeMatch = url.match(/\/api\/patients\/([^/]+)\/qr\/revoke/)
+  if (qrRevokeMatch && method === 'post') {
+    const pid = qrRevokeMatch[1]
+    save('demo_patients', patients.map((p: any) => p.id === pid ? { ...p, qr_token: null } : p))
+    return { ok: true }
+  }
+  const qrIssueMatch = url.match(/\/api\/patients\/([^/]+)\/qr(?:\?|$|\/issue)/)
   if (qrIssueMatch && method === 'post') {
     const pid = qrIssueMatch[1]
     const tok = `DEMO-QR-${pid.toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
     const updated = patients.map((p: any) => p.id === pid ? { ...p, qr_token: tok } : p)
     save('demo_patients', updated)
     return { token: tok, qr_token: tok, token_prefix: tok.slice(0, 8), is_active: true }
-  }
-  const qrRevokeMatch = url.match(/\/api\/patients\/([^/]+)\/qr\/revoke/)
-  if (qrRevokeMatch && method === 'post') {
-    const pid = qrRevokeMatch[1]
-    save('demo_patients', patients.map((p: any) => p.id === pid ? { ...p, qr_token: null } : p))
-    return { ok: true }
   }
 
   // Patients CRUD
