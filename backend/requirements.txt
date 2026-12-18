@@ -1,0 +1,14 @@
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0,<3.0
+alembic>=1.13
+pydantic>=2.7,<3.0
+pydantic-settings>=2.3
+python-multipart>=0.0.9
+PyJWT>=2.8
+pillow>=10.0
+opencv-python-headless>=4.8
+psycopg[binary]>=3.1
+httpx>=0.27
+# Optional free OCR (install Tesseract binary separately, or see requirements-ai.txt for TrOCR/PaddleOCR):
+pytesseract>=0.3.10

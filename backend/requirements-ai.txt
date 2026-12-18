@@ -1,0 +1,7 @@
+# OPTIONAL, heavy (~2-5 GB). NOT required for the app to run.
+# Enables real handwritten recognition via Hugging Face TrOCR (MIT/Apache models, free, local CPU inference).
+# Install in a separate venv:  pip install -r requirements-ai.txt
+# Then set AI_ENGINE=trocr and AI_MODEL_ID=microsoft/trocr-base-handwritten (downloaded once from HF hub).
+torch>=2.0
+transformers>=4.40
+# Alternative: paddleocr>=2.7  (also free, CPU)

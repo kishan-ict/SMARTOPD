@@ -1,0 +1,22 @@
+import { useEffect, useRef, useState } from 'react'; import { useSearchParams, Link } from 'react-router-dom'; import { listVisits, uploadPrescription, runExtraction } from '../services/visitService'; import { errMsg } from '../services/api'; import { Camera } from 'lucide-react'
+export default function PrescriptionCapture(){
+  const [params]=useSearchParams(); const [visitId,setVisitId]=useState(params.get('visit')||sessionStorage.getItem('lastVisit')||''); const [visits,setVisits]=useState<any[]>([])
+  const [file,setFile]=useState<File|null>(null); const [preview,setPreview]=useState(''); const [msg,setMsg]=useState(''); const [e,setE]=useState(''); const [busy,setBusy]=useState(false); const [manual,setManual]=useState('')
+  const videoRef=useRef<HTMLVideoElement>(null); const [camOn,setCamOn]=useState(false)
+  useEffect(()=>{ listVisits().then(setVisits).catch(()=>{}) },[])
+  const startCam=async()=>{ try{ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); if(videoRef.current) videoRef.current.srcObject=s; setCamOn(true) }catch{ setE('Camera permission denied. Upload from scanner/computer instead.') } }
+  const snap=()=>{ const v=videoRef.current; if(!v) return; const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d')?.drawImage(v,0,0); c.toBlob(b=>{ if(b){ const f=new File([b],'camera-prescription.jpg',{type:'image/jpeg'}); setFile(f); setPreview(URL.createObjectURL(f)) } }) }
+  const onFile=(f:File)=>{ setE(''); if(!/(jpg|jpeg|png|pdf)$/i.test(f.name)){ setE('Only JPG/JPEG/PNG/PDF allowed'); return } if(f.size>10*1024*1024){ setE('File exceeds 10 MB'); return } setFile(f); if(f.type.startsWith('image/')) setPreview(URL.createObjectURL(f)); else setPreview('') }
+  const upload=async()=>{ if(!visitId||!file) return; setBusy(true); setE(''); try{ await uploadPrescription(visitId,file); setMsg('Prescription uploaded privately and linked to visit.') }catch(x:any){ setE(errMsg(x)) } finally{ setBusy(false) } }
+  const extract=async()=>{ setBusy(true); setE(''); try{ const ex=await runExtraction(visitId, manual); setMsg(`Extraction ${ex.id.slice(0,8)}… status ${ex.status} (engine: ${ex.engine}). Open Verification to correct & approve.`); sessionStorage.setItem('lastExtraction',ex.id) }catch(x:any){ setE(errMsg(x)) } finally{ setBusy(false) } }
+  return <div className="space-y-4 max-w-2xl"><h1 className="text-2xl font-bold">Prescription Capture</h1>
+  <div className="card space-y-3"><label className="label">Visit</label><select className="input" value={visitId} onChange={x=>setVisitId(x.target.value)}><option value="">Select visit…</option>{visits.map((v:any)=><option key={v.id} value={v.id}>{v.visit_code} — {new Date(v.visit_date).toLocaleString()}</option>)}</select>
+  <div className="flex gap-2 flex-wrap"><input type="file" accept=".jpg,.jpeg,.png,.pdf" className="input flex-1" onChange={x=>x.target.files&&onFile(x.target.files[0])} aria-label="Upload prescription image or PDF (computer scanner workflow: scan to file, then upload here)"/>
+  <button type="button" className="btn-secondary flex items-center gap-1" onClick={startCam}><Camera size={16}/>Camera</button></div>
+  {camOn&&<><video ref={videoRef} autoPlay playsInline className="w-full rounded border bg-black"/><button className="btn-secondary" onClick={snap}>Capture Photo</button></>}
+  {preview&&<img src={preview} alt="Prescription preview" className="w-full rounded border"/>}{file&&<p className="text-sm">{file.name} ({Math.round(file.size/1024)} KB)</p>}
+  <button className="btn-primary w-full" disabled={!visitId||!file||busy} onClick={upload}>{busy?'Working…':'Upload Prescription'}</button>
+  <details><summary className="text-sm cursor-pointer">No OCR engine installed? Staff transcript fallback</summary><textarea className="input mt-2" rows={3} value={manual} onChange={x=>setManual(x.target.value)} placeholder="Type what the prescription says e.g. Paracetamol 500mg 1-0-1 for 3 days, fever"/></details>
+  <button className="btn-secondary w-full" disabled={!visitId||busy} onClick={extract}>Run AI Extraction</button>
+  <Link className="text-clinical-600 text-sm" to={`/verification?visit=${visitId}`}>Go to Verification →</Link>
+  {e&&<div className="bg-red-50 text-red-700 p-2 rounded" role="alert">{e}</div>}{msg&&<div className="bg-green-50 text-green-800 p-2 rounded">{msg}</div>}</div></div> }
