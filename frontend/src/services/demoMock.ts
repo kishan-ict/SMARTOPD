@@ -145,10 +145,26 @@ export function handleDemoFallback(config: any): any | null {
   }
   if (url.includes('/api/analytics/diseases')) return DISEASES
   if (url.includes('/api/analytics/departments')) {
-    return [{ department: 'General Medicine', count: 6 }, { department: 'Paediatrics', count: 2 }, { department: 'Orthopaedics', count: 2 }, { department: 'Dermatology', count: 2 }]
+    return {
+      departments: [
+        { department: 'General Medicine', visits: 6 },
+        { department: 'Paediatrics', visits: 2 },
+        { department: 'Orthopaedics', visits: 2 },
+        { department: 'Dermatology', visits: 2 },
+      ],
+      doctors: [
+        { doctor: 'Dr. Demo Sharma', consultations: visits.length + 8 },
+      ],
+    }
   }
   if (url.includes('/api/analytics/trends')) {
-    return [{ date: 'Day -4', count: 2 }, { date: 'Day -3', count: 1 }, { date: 'Day -2', count: 2 }, { date: 'Yesterday', count: 3 }, { date: 'Today', count: 4 }]
+    return [
+      { date: 'Day -4', visits: 2, verified_consultations: 1 },
+      { date: 'Day -3', visits: 1, verified_consultations: 1 },
+      { date: 'Day -2', visits: 2, verified_consultations: 2 },
+      { date: 'Yesterday', visits: 3, verified_consultations: 2 },
+      { date: 'Today', visits: 4, verified_consultations: 2 },
+    ]
   }
 
   // QR Resolve
