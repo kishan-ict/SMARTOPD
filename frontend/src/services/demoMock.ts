@@ -23,12 +23,77 @@ const INITIAL_VISITS = [
   { id: 'v4', visit_code: 'VIS-0004', patient_id: 'p4', status: 'OPEN', visit_date: new Date().toISOString(), chief_complaint: 'Follow-up for persistent cough' },
 ]
 
-const INITIAL_EXTRACTIONS = [
+const INITIAL_EXTRACTIONS: any[] = [
   {
     id: 'e1', visit_id: 'v4', status: 'NEEDS_REVIEW', engine: 'demo_seed', confidence: 0.58,
     raw_text: 'Dx: Acute Bronchitis\nRx: Amoxicillin 500mg TID x 5 days',
     flagged_fields: ['diagnosis', 'medications'],
     extracted_data: { chief_complaint: 'Follow-up for persistent cough', diagnosis: 'Acute Bronchitis', icd_code: 'J20.9', medications: [{ medicine_name: 'Amoxicillin', strength: '500mg', dosage: '1 cap', frequency: 'TID', duration: '5 days' }] },
+  },
+  {
+    id: 'e2', visit_id: 'v1', status: 'VERIFIED', engine: 'demo_seed', confidence: 0.94,
+    raw_text: 'Dx: Acute Viral Fever\nRx: Paracetamol 650mg, Cetirizine 10mg, ORS',
+    flagged_fields: [],
+    extracted_data: {
+      chief_complaint: 'Fever and sore throat for 2 days',
+      diagnoses: [{ name: 'Acute Upper Respiratory Infection', icd_code: 'J06.9' }],
+      medications: [
+        { medicine_name: 'Paracetamol', strength: '500 mg', dosage: '1 tab', frequency: 'TID', duration: '5 days' },
+        { medicine_name: 'Azithromycin', strength: '500 mg', dosage: '1 tab', frequency: 'OD', duration: '3 days' },
+        { medicine_name: 'ORS', strength: '', dosage: '1 sachet', frequency: 'After loose stools', duration: '3 days' },
+      ],
+    },
+    verified_data: {
+      complaints: 'Fever and sore throat for 2 days',
+      diagnoses: [{ name: 'Acute Upper Respiratory Infection', icd_code: 'J06.9' }],
+      medications: [
+        { medicine_name: 'Paracetamol', strength: '500 mg', dosage: '1 tab', frequency: 'TID', duration: '5 days' },
+        { medicine_name: 'Azithromycin', strength: '500 mg', dosage: '1 tab', frequency: 'OD', duration: '3 days' },
+        { medicine_name: 'ORS', strength: '', dosage: '1 sachet', frequency: 'After loose stools', duration: '3 days' },
+      ],
+    },
+  },
+  {
+    id: 'e3', visit_id: 'v2', status: 'VERIFIED', engine: 'demo_seed', confidence: 0.91,
+    raw_text: 'Dx: Atopic Dermatitis\nRx: Cetirizine 10mg, Hydrocortisone Cream 1%',
+    flagged_fields: [],
+    extracted_data: {
+      chief_complaint: 'Itchy red rash on forearms',
+      diagnoses: [{ name: 'Atopic Dermatitis', icd_code: 'L20.9' }],
+      medications: [
+        { medicine_name: 'Cetirizine', strength: '10 mg', dosage: '1 tab', frequency: 'OD', duration: '7 days' },
+        { medicine_name: 'Hydrocortisone Cream', strength: '1%', dosage: 'Apply thin', frequency: 'BD', duration: '7 days' },
+      ],
+    },
+    verified_data: {
+      complaints: 'Itchy red rash on forearms',
+      diagnoses: [{ name: 'Atopic Dermatitis', icd_code: 'L20.9' }],
+      medications: [
+        { medicine_name: 'Cetirizine', strength: '10 mg', dosage: '1 tab', frequency: 'OD', duration: '7 days' },
+        { medicine_name: 'Hydrocortisone Cream', strength: '1%', dosage: 'Apply thin', frequency: 'BD', duration: '7 days' },
+      ],
+    },
+  },
+  {
+    id: 'e4', visit_id: 'v3', status: 'VERIFIED', engine: 'demo_seed', confidence: 0.95,
+    raw_text: 'Dx: Essential Hypertension\nRx: Amlodipine 5mg, Telmisartan 40mg',
+    flagged_fields: [],
+    extracted_data: {
+      chief_complaint: 'Routine BP and sugar check',
+      diagnoses: [{ name: 'Essential Hypertension', icd_code: 'I10' }],
+      medications: [
+        { medicine_name: 'Amlodipine', strength: '5 mg', dosage: '1 tab', frequency: 'OD', duration: '30 days' },
+        { medicine_name: 'Telmisartan', strength: '40 mg', dosage: '1 tab', frequency: 'OD', duration: '30 days' },
+      ],
+    },
+    verified_data: {
+      complaints: 'Routine BP and sugar check',
+      diagnoses: [{ name: 'Essential Hypertension', icd_code: 'I10' }],
+      medications: [
+        { medicine_name: 'Amlodipine', strength: '5 mg', dosage: '1 tab', frequency: 'OD', duration: '30 days' },
+        { medicine_name: 'Telmisartan', strength: '40 mg', dosage: '1 tab', frequency: 'OD', duration: '30 days' },
+      ],
+    },
   },
 ]
 
@@ -71,7 +136,9 @@ export function handleDemoFallback(config: any): any | null {
 
   const patients = load('demo_patients', INITIAL_PATIENTS)
   const visits = load('demo_visits', INITIAL_VISITS)
-  const extractions = load('demo_extractions', INITIAL_EXTRACTIONS)
+  const storedExtractions = load('demo_extractions', INITIAL_EXTRACTIONS)
+  const existingIds = new Set(storedExtractions.map((x: any) => x.id))
+  const extractions = [...storedExtractions, ...INITIAL_EXTRACTIONS.filter((x) => !existingIds.has(x.id))]
 
   if (url.includes('/api/analytics/daily')) {
     return { total_patients: patients.length, todays_visits: visits.length, pending_verification: extractions.filter((x: any) => x.status === 'NEEDS_REVIEW').length, verified_records: 8, total_visits: visits.length + 8, unique_patients: patients.length }
@@ -142,15 +209,33 @@ export function handleDemoFallback(config: any): any | null {
   }
   if (url.includes('/api/visits')) return visits
 
+  // Reports fallback (demo mode)
+  if (url.includes('/api/reports/daily') || url.includes('/api/reports/monthly')) {
+    const isCsv = url.includes('format=csv') || config?.params?.format === 'csv'
+    if (isCsv) {
+      const csv = ['diagnosis,count', ...DISEASES.map((d) => `"${d.diagnosis.replace(/"/g, '""')}",${d.count}`)].join('\n')
+      return new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    }
+    const today = new Date().toISOString().slice(0, 10)
+    if (url.includes('/api/reports/daily')) {
+      return { date: config?.params?.on || today, visits: visits.length, verified_consultations: extractions.filter((x: any) => x.status === 'VERIFIED').length, diseases: DISEASES }
+    }
+    return { year: config?.params?.year || new Date().getFullYear(), month: config?.params?.month || new Date().getMonth() + 1, visits: visits.length, unique_patients: patients.length, verified_consultations: extractions.filter((x: any) => x.status === 'VERIFIED').length, diseases: DISEASES }
+  }
+
   // Extractions verify / reject / list
   const verMatch = url.match(/\/api\/extractions\/([^/]+)\/(verify|reject)/)
   if (verMatch && method === 'post') {
     const [, eid, action] = verMatch
     const status = action === 'verify' ? 'VERIFIED' : 'REJECTED'
-    save('demo_extractions', extractions.map((x: any) => x.id === eid ? { ...x, status } : x))
+    save('demo_extractions', extractions.map((x: any) => x.id === eid ? { ...x, status, ...(action === 'verify' ? { verified_data: body } : {}) } : x))
     return { ok: true, status }
   }
-  if (url.includes('/api/extractions')) return extractions.filter((x: any) => x.status === 'NEEDS_REVIEW')
+  if (url.includes('/api/extractions')) {
+    const statusParam = config?.params?.status
+    if (statusParam) return extractions.filter((x: any) => x.status === statusParam)
+    return extractions.filter((x: any) => x.status === 'NEEDS_REVIEW')
+  }
 
   if (url.includes('/api/admin/users')) return Object.values(USERS)
   if (url.includes('/api/admin/departments')) {
