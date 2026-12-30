@@ -12,8 +12,7 @@ const ALL_LINKS: [string, string, string[]][] = [
   ['/capture','Prescription Capture',['admin','doctor','receptionist','verifier']],
   ['/verification','Verification',['admin','doctor','verifier']],
   ['/analytics','Analytics',['admin','doctor','receptionist','verifier']],
-  ['/reports','Reports',['admin','doctor','receptionist','verifier']],
-  ['/daily-report','Daily OPD Report',['admin','doctor','verifier']],
+  ['/reports','Reports',['admin','doctor','verifier']],
   ['/settings','Settings',['admin']],
 ]
 

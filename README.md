@@ -10,7 +10,7 @@ Converts doctors' handwritten prescriptions into structured, **human-verified** 
 - Prescription capture: camera photo, upload JPG/PNG/PDF (magic-byte validated, ≤10 MB, private storage), scanner→file→upload workflow
 - AI pipeline: OpenCV preprocessing → TrOCR (HF, local) or Tesseract → conservative rule extraction with per-field confidence + flagged fields → side-by-side verification UI → audit trail
 - Analytics: visits vs unique patients, pending/verified, disease distribution (verified only), department/doctor stats, daily/monthly trends (Recharts)
-- Reports: daily/monthly summaries, CSV export, printable views; role-protected Daily OPD Report with verified patient, medicine, disease and investigation summaries, Excel/CSV/print-to-PDF export, date ranges, and explicit quantity verification flags
+- Reports: daily/monthly summaries, CSV export, printable views; available only to admins, doctors, and verifiers
 - Admin: users, departments, hospital settings, audit-log viewer. Hospital-level data isolation throughout.
 
 ## Tech stack

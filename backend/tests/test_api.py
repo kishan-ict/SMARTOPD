@@ -66,7 +66,7 @@ def test_cross_hospital_isolation(client, headers):
     dh = {"Authorization": f"Bearer {r.json()['access_token']}"}
     assert client.post("/api/admin/users", headers=dh, json={"username":"x","password":"password123","full_name":"X","role":"doctor"}).status_code == 403
 
-def test_daily_opd_report_uses_latest_verified_record_and_flags_missing_quantity(client, headers):
+def test_reverification_replaces_rows_and_reports_are_staff_only(client, headers):
     patient_response = client.post("/api/patients", headers=headers, json={"full_name":"Daily Report Patient"})
     assert patient_response.status_code == 201
     patient = patient_response.json()
@@ -78,11 +78,6 @@ def test_daily_opd_report_uses_latest_verified_record_and_flags_missing_quantity
     )
     assert extraction_response.status_code == 201
     extraction_id = extraction_response.json()["id"]
-    report_url = f"/api/reports/opd-daily?start_date={visit['visit_date'][:10]}&end_date={visit['visit_date'][:10]}"
-
-    # Unverified AI data is excluded from the clinical report.
-    assert all(row["visit_id"] != visit["id"] for row in client.get(report_url, headers=headers).json()["patient_report"])
-
     verify_url = f"/api/extractions/{extraction_id}/verify"
     first = client.post(verify_url, headers=headers, json={
         "diagnoses":[{"name":"Report Test Diagnosis"}],
@@ -103,29 +98,33 @@ def test_daily_opd_report_uses_latest_verified_record_and_flags_missing_quantity
     })
     assert updated.status_code == 200, updated.text
 
-    report = client.get(report_url, headers=headers)
-    assert report.status_code == 200, report.text
-    patient_rows = [row for row in report.json()["patient_report"] if row["visit_id"] == visit["id"]]
-    assert len(patient_rows) == 1
-    assert len(patient_rows[0]["medications"]) == 3
-    assert patient_rows[0]["medications"][0]["quantity"] == 8
-    assert patient_rows[0]["medications"][1]["quantity_needs_verification"] is True
-    assert patient_rows[0]["medications"][2]["quantity_needs_verification"] is True
-    assert patient_rows[0]["investigations"] == ["CBC"]
-    medicine_total = next(item for item in report.json()["medicine_totals"] if item["medicine_name"] == "ReportTestMedicine")
-    assert medicine_total["total_quantity"] == 8
-    unknown_total = next(item for item in report.json()["medicine_totals"] if item["medicine_name"] == "UnknownQuantityMedicine")
-    assert unknown_total["total_quantity"] is None
-    assert unknown_total["missing_quantity_records"] == 1
-    unknown_unit_total = next(item for item in report.json()["medicine_totals"] if item["medicine_name"] == "UnknownUnitMedicine")
-    assert unknown_unit_total["total_quantity"] is None
-    assert unknown_unit_total["missing_quantity_records"] == 1
+    from app.database.session import SessionLocal
+    from app.models import Diagnosis, Medication
+    db = SessionLocal()
+    try:
+        saved_medicines = db.query(Medication).filter(Medication.visit_id == visit["id"]).all()
+        saved_diagnoses = db.query(Diagnosis).filter(Diagnosis.visit_id == visit["id"]).all()
+        quantities_by_name = {med.medicine_name: med.quantity for med in saved_medicines}
+        assert len(saved_medicines) == 3
+        assert len(saved_diagnoses) == 1
+        assert quantities_by_name == {
+            "ReportTestMedicine": 8,
+            "UnknownQuantityMedicine": None,
+            "UnknownUnitMedicine": 10,
+        }
+    finally:
+        db.close()
 
     receptionist_login = client.post("/api/auth/login", json={
         "username":"reception1", "password":"Recept123!",
     })
     receptionist_headers = {"Authorization": f"Bearer {receptionist_login.json()['access_token']}"}
-    assert client.get(report_url, headers=receptionist_headers).status_code == 403
+    assert client.get(f"/api/reports/daily?on={visit['visit_date'][:10]}", headers=receptionist_headers).status_code == 403
+    assert client.get("/api/reports/monthly?year=2026&month=1", headers=receptionist_headers).status_code == 403
+    assert client.get(
+        f"/api/reports/opd-daily?start_date={visit['visit_date'][:10]}&end_date={visit['visit_date'][:10]}",
+        headers=headers,
+    ).status_code == 404
 
 def test_qr_service_unit():
     from app.services.qr_service import generate_token, hash_token
