@@ -12,6 +12,7 @@ const items: [string, string, any, string[]][] = [
   ['/verification','Verification',ShieldCheck,['admin','doctor','verifier']],
   ['/analytics','Analytics',BarChart3,['admin','doctor','receptionist','verifier']],
   ['/reports','Reports',FileText,['admin','doctor','receptionist','verifier']],
+  ['/daily-report','Daily OPD Report',FileText,['admin','doctor','verifier']],
   ['/settings','Settings',Settings,['admin']],
 ]
 export default function Sidebar() {

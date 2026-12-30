@@ -59,8 +59,10 @@ class ImageOut(ORM):
     id: str; visit_id: str; original_filename: str; content_type: str; size_bytes: int; sha256: str; created_at: datetime
 
 class MedicationIn(BaseModel):
-    medicine_name: str; strength: str|None = None; dosage: str|None = None
-    frequency: str|None = None; duration: str|None = None; instructions: str|None = None
+    medicine_name: str; strength: str|None = None; dosage_form: str|None = None
+    dosage: str|None = None; frequency: str|None = None; duration: str|None = None
+    quantity: float|None = Field(default=None, ge=0); quantity_unit: str|None = None
+    instructions: str|None = None
 
 class DiagnosisIn(BaseModel):
     name: str; icd_code: str|None = None
@@ -69,6 +71,7 @@ class VerifyRequest(BaseModel):
     complaints: str|None = None; symptom_duration: str|None = None
     diagnoses: list[DiagnosisIn] = []
     medications: list[MedicationIn] = []
+    investigations: list[str] = []
     follow_up_date: str|None = None
     unreadable_fields: list[str] = []
     notes: str|None = None

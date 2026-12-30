@@ -1,12 +1,13 @@
 import csv, io
 from datetime import date
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from ..database.session import get_db
 from ..models import User
 from ..services import analytics_service as an
-from .deps import get_current_user
+from ..services.daily_report_service import daily_opd_report
+from .deps import get_current_user, require_roles
 
 router = APIRouter(prefix="/api", tags=["analytics"])
 
@@ -47,3 +48,14 @@ def report_monthly(year: int, month: int = Query(ge=1, le=12), format: str = Que
         return PlainTextResponse(_csv(s["diseases"], ["diagnosis","count"]), media_type="text/csv",
                                  headers={"Content-Disposition": f"attachment; filename=monthly-{year}-{month:02d}.csv"})
     return s
+
+@router.get("/reports/opd-daily")
+def report_opd_daily(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "doctor", "verifier")),
+):
+    if end_date < start_date:
+        raise HTTPException(status_code=422, detail="end_date must be on or after start_date")
+    return daily_opd_report(db, user.hospital_id, start_date, end_date)

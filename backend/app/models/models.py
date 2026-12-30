@@ -120,9 +120,12 @@ class Medication(Base, TimestampMixin):
     extraction_id: Mapped[str|None] = mapped_column(String(36), ForeignKey("ai_extractions.id", ondelete="SET NULL"), nullable=True)
     medicine_name: Mapped[str] = mapped_column(String(300), nullable=False)
     strength: Mapped[str|None] = mapped_column(String(60), nullable=True)
+    dosage_form: Mapped[str|None] = mapped_column(String(60), nullable=True)
     dosage: Mapped[str|None] = mapped_column(String(60), nullable=True)
     frequency: Mapped[str|None] = mapped_column(String(60), nullable=True)
     duration: Mapped[str|None] = mapped_column(String(60), nullable=True)
+    quantity: Mapped[float|None] = mapped_column(Float, nullable=True)
+    quantity_unit: Mapped[str|None] = mapped_column(String(60), nullable=True)
     instructions: Mapped[str|None] = mapped_column(Text, nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

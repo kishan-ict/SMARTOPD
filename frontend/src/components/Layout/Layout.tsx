@@ -1,6 +1,6 @@
 import Sidebar from '../Sidebar/Sidebar'; import Header from '../Header/Header'
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Users, QrCode, ClipboardList, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, Users, QrCode, ClipboardList, ShieldCheck, FileText } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
 const MOBILE_TABS: [string, string, any, string[]][] = [
@@ -9,6 +9,7 @@ const MOBILE_TABS: [string, string, any, string[]][] = [
   ['/scan','Scan QR',QrCode,['admin','doctor','receptionist','verifier']],
   ['/visits','Visits',ClipboardList,['admin','doctor','receptionist','verifier']],
   ['/verification','Verify',ShieldCheck,['admin','doctor','verifier']],
+  ['/daily-report','Daily Report',FileText,['admin','doctor','verifier']],
 ]
 
 export default function Layout({ children }: { children: React.ReactNode }) {

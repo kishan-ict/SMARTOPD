@@ -10,7 +10,7 @@ Converts doctors' handwritten prescriptions into structured, **human-verified** 
 - Prescription capture: camera photo, upload JPG/PNG/PDF (magic-byte validated, ≤10 MB, private storage), scanner→file→upload workflow
 - AI pipeline: OpenCV preprocessing → TrOCR (HF, local) or Tesseract → conservative rule extraction with per-field confidence + flagged fields → side-by-side verification UI → audit trail
 - Analytics: visits vs unique patients, pending/verified, disease distribution (verified only), department/doctor stats, daily/monthly trends (Recharts)
-- Reports: daily/monthly summaries, CSV export, printable views
+- Reports: daily/monthly summaries, CSV export, printable views; role-protected Daily OPD Report with verified patient, medicine, disease and investigation summaries, Excel/CSV/print-to-PDF export, date ranges, and explicit quantity verification flags
 - Admin: users, departments, hospital settings, audit-log viewer. Hospital-level data isolation throughout.
 
 ## Tech stack
@@ -46,7 +46,7 @@ Default `sqlite:///./smart_opd.db`. For Supabase Postgres set `DATABASE_URL` (se
 
 ## Testing
 ```bash
-cd backend && python -m pytest tests -q     # 5 tests: auth, QR lifecycle, E2E register→QR→visit→upload→extract→verify→analytics, role checks, unit
+cd backend && python -m pytest tests -q     # 6 tests: auth, QR lifecycle, E2E register→QR→visit→upload→extract→verify→analytics, role checks, daily report, unit
 cd frontend && npm run build                # typecheck (tsc -b) + production build
 ```
 Live E2E was also exercised against a running server (see final report).

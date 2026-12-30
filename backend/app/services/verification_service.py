@@ -3,12 +3,13 @@ from .audit_service import audit
 
 def apply_verification(db, extraction, user, payload):
     """Creates VERIFIED diagnosis/medication rows only from human-verified payload."""
-    # idempotency: remove prior rows from a previous verification of same extraction
-    db.query(Diagnosis).filter(Diagnosis.extraction_id==extraction.id).delete()
-    db.query(Medication).filter(Medication.extraction_id==extraction.id).delete()
+    # A visit has one current verified report; re-verifying replaces its rows.
+    db.query(Diagnosis).filter(Diagnosis.visit_id==extraction.visit_id).delete()
+    db.query(Medication).filter(Medication.visit_id==extraction.visit_id).delete()
     verified = {"complaints": payload.complaints, "symptom_duration": payload.symptom_duration,
                 "diagnoses": [d.model_dump() for d in payload.diagnoses],
                 "medications": [m.model_dump() for m in payload.medications],
+                "investigations": [item.strip() for item in payload.investigations if item.strip()],
                 "follow_up_date": payload.follow_up_date,
                 "unreadable_fields": payload.unreadable_fields, "notes": payload.notes}
     for d in payload.diagnoses:
@@ -19,7 +20,8 @@ def apply_verification(db, extraction, user, payload):
         if med.medicine_name.strip():
             db.add(Medication(hospital_id=extraction.hospital_id, visit_id=extraction.visit_id,
                               extraction_id=extraction.id, medicine_name=med.medicine_name.strip(),
-                              strength=med.strength, dosage=med.dosage, frequency=med.frequency,
+                              strength=med.strength, dosage_form=med.dosage_form, dosage=med.dosage,
+                              quantity=med.quantity, quantity_unit=med.quantity_unit, frequency=med.frequency,
                               duration=med.duration, instructions=med.instructions, is_verified=True))
     extraction.verified_data = verified
     extraction.status = "VERIFIED"; extraction.verified_by = user.id
