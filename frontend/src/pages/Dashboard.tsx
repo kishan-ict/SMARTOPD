@@ -17,7 +17,7 @@ export default function Dashboard() {
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{cards.map(([l,v,Icon]:any)=><div key={l} className="card flex items-center gap-3"><span className="bg-clinical-50 text-clinical-600 p-2 rounded-lg"><Icon/></span><div><div className="text-2xl font-bold">{v}</div><div className="text-sm text-slate-500">{l}</div></div></div>)}</div>
     {user && ['admin','doctor','verifier'].includes(user.role) && <Link to="/daily-report" className="card flex flex-wrap items-center justify-between gap-3 hover:border-clinical-300">
       <span><b className="block">Daily OPD Report</b><span className="text-sm text-slate-500">Verified patient, medicine, disease and investigation summaries</span></span>
-      <span className="btn-primary"><FileText size={18}/> View report</span>
+      <span className="btn-primary"><FileText size={18}/> Open Daily Report</span>
     </Link>}
     <div className="card"><h2 className="font-semibold mb-2">Disease Distribution (verified only) {dis.length===0 && <span className="text-sm text-slate-500">— no verified diagnoses yet</span>}</h2><DiseaseBar data={dis.map((x:any)=>({diagnosis:x.diagnosis,count:x.count}))}/></div>
     <div className="grid md:grid-cols-2 gap-4"><div className="card"><h2 className="font-semibold mb-2">Recent Visits / Patients</h2>{pts.slice(0,5).map((p:any)=><PatientCard key={p.id} p={p}/>)}{pts.length===0&&<p className="text-slate-500 text-sm">No patients yet.</p>}</div>
